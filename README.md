@@ -1,0 +1,55 @@
+# WorkNest Lyon
+
+Prototype de réservation de salles de réunion pour le coworking WorkNest (site pilote de Lyon), réalisé pour la certification DataBird « Product Builder IA ». Cas fictif : toutes les données sont fictives.
+
+Le membre voit les créneaux libres, réserve ou annule sans risque de doublon et suit son solde d'heures ; l'équipe obtient le montant du mois de chaque membre et de chaque contrat sans le reconstituer à la main.
+
+Application publiée : https://worknest-lyon.lovable.app
+
+## Pourquoi ce dépôt
+
+Ce dépôt garantit la réversibilité du produit : il contient ce qu'il faut pour reconstruire la base, ses règles et ses automatisations sur de nouveaux comptes, sans dépendre des comptes du porteur de projet.
+
+## Architecture
+
+| Brique | Rôle |
+| --- | --- |
+| Supabase (PostgreSQL, Paris) | Seule source de vérité : 6 tables, règles métier en fonctions SQL, sécurité ligne par ligne (RLS), authentification |
+| Lovable | Interface web (3 écrans) ; ne stocke aucune donnée |
+| n8n | 5 workflows : notifications (F1 à F3), rappel de quota (F4), tri des emails par IA (F5), purges RGPD (F7), alertes (F8) |
+| Gmail | Boîte du site : réception des demandes, envoi des emails |
+| Gemini | Classement des emails reçus, sur un texte pseudonymisé |
+
+Principe : la base décide, l'application affiche, n8n prévient.
+
+## Contenu
+
+| Dossier | Contenu |
+| --- | --- |
+| `supabase/migrations/` | 23 migrations SQL, dans leur ordre d'application (01 à 22, avec 13b et 17b) : tables, contraintes, règles RLS, fonctions, déclencheurs. Copie des migrations appliquées au projet (empreintes SHA-256 vérifiées le 09/12/2026), à deux anonymisations près (10/12) : l'adresse de l'instance n8n est remplacée par `VOTRE-INSTANCE` dans les migrations 03, 04, 05 et 09, et le prénom du porteur de projet par « porteur de projet » dans deux commentaires (14, 15) |
+| `supabase/functions/inviter-membre/` | Fonction serveur d'invitation des membres (version 3) |
+| `n8n/` | Workflows n8n exportés en JSON, sans identifiants (ajout prévu) |
+
+## Ce qui n'est pas dans ce dépôt
+
+- **Aucun secret** : clés d'API, mots de passe, secret du webhook et code d'inscription restent dans les outils qui les utilisent (Vault de Supabase, identifiants n8n). Ils sont à recréer.
+- **La migration 02 (données fictives initiales)** : elle contient des adresses de test du porteur de projet. Elle ne crée aucune structure ; la base se reconstruit sans elle, d'où le saut de numéro entre 01 et 03.
+- **Les données** : le jeu de démonstration (200 membres fictifs) et les données de test sont dans la base, pas dans les migrations.
+
+## Reconstruire le produit
+
+1. Créer un projet Supabase en région UE.
+2. Appliquer les migrations de `supabase/migrations/` dans l'ordre des noms de fichiers.
+3. Créer deux secrets dans le Vault : `n8n_webhook_secret` (en-tête du webhook) et `code_examinateur` (code d'inscription).
+4. Authentification : confirmation de l'email obligatoire ; mot de passe de 12 caractères minimum avec minuscule, majuscule, chiffre et symbole ; serveur d'envoi (SMTP) et modèles d'email en français.
+5. Créer une clé secrète dédiée à n8n ; déployer la fonction `inviter-membre`.
+6. Créer la boîte du site et ses libellés Gmail (Boite du site, Envoyé par n8n, Alertes n8n).
+7. Importer les workflows de `n8n/` ; recréer les identifiants (Supabase, en-tête du webhook, Gmail, Gemini) ; remplacer l'adresse du webhook dans la fonction `notifier_reservation_confirmee` par celle de la nouvelle instance ; publier le workflow d'alertes (F8) en premier.
+8. Relier l'interface Lovable au nouveau projet avec la clé publique et déclarer son adresse dans les réglages d'authentification.
+9. Rejouer les tests de référence de la recette : doublon refusé, email de confirmation, droits par rôle, calcul des montants, alerte en cas d'erreur, webhook protégé.
+
+Le détail (règles H1 à H48, flux, tests, risques) est dans la documentation technique du projet.
+
+## Conventions
+
+Base en français, minuscules, sans accent, mots séparés par `_`. Dates stockées en UTC, affichées à l'heure de Paris. Aucune suppression depuis l'application : une réservation change de statut ; seules les purges RGPD suppriment des données.
