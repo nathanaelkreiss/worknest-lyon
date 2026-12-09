@@ -1,0 +1,14 @@
+# Secrets : ne jamais les ajouter au dépôt
+.env
+.env.*
+*.key
+*.pem
+secrets/
+
+# Exports de données (données personnelles possibles)
+*.csv
+exports/
+
+# Fichiers système
+.DS_Store
+Thumbs.db
