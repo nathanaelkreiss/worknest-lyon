@@ -1,0 +1,686 @@
+{
+  "name": "WorkNest – Réservations – Notifications (F1, F2, F3)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "worknest-reservation-confirmee",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "a7cfc7bc-eb72-4cf4-8d8f-8d4cf686800d",
+      "name": "Webhook – Réception réservation (Supabase)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "a2a9a4b3-0bb4-4850-b7ec-506a7123cbf2",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "SYwHzuPy4mPTuDQN",
+          "name": "WorkNest – Webhook Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "destinataire",
+              "name": "destinataire",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "objet",
+              "name": "objet",
+              "value": "=Réservation confirmée : {{ $json.body.salle }}, {{ $json.body.date_fr }} de {{ $json.body.heure_debut }} à {{ $json.body.heure_fin }}",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "=<p>Bonjour {{ $json.body.prenom }},</p><p>Votre réservation est confirmée : <b>{{ $json.body.salle }}</b>, le {{ $json.body.date_fr }} de {{ $json.body.heure_debut }} à {{ $json.body.heure_fin }} (heure de Paris).</p><p><b>Règle d’annulation</b> : {{ $json.body.regle_annulation_texte }}</p><p>Pour annuler, rendez-vous dans votre espace membre, onglet « Mes réservations ».</p><p>À bientôt,<br>L’équipe WorkNest Lyon</p>",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cce97535-2fcb-4c52-baab-4f056f6f4568",
+      "name": "Set – Préparer l’email de confirmation",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        496,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.destinataire }}",
+        "subject": "={{ $json.objet }}",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "WorkNest Lyon",
+          "replyTo": "salome@worknest-exemple.invalid"
+        }
+      },
+      "id": "3990bab8-ff76-4dfb-81c1-7564a99437c9",
+      "name": "Gmail – Envoyer la confirmation (membre)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        128
+      ],
+      "webhookId": "1c1ce905-6174-4b36-b7f3-d5a56547614f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plpkMgKI5S2qoJ9N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Notifications de réservation (WorkNest Lyon) · F1, F2, F3\nDéclenché par la base Supabase (déclencheurs PostgreSQL + pg_net) : réservation confirmée, annulée par le membre, ou annulée pour blocage de la salle. Le message arrive complet et déjà calculé par la base (heures de Paris, règle d'annulation, coût, motif, salles libres) : n8n ne calcule rien, il met en forme et envoie.\nAiguillage par type d'événement ; tout autre cas passe en erreur (Stop and Error) et déclenche l'alerte F8.\nSécurité : en-tête secret x-worknest-secret vérifié par le credential Header Auth ; n8n n'a aucun accès à la base. Chaque email reçoit le libellé Gmail « Envoyé par n8n ».\nRègles : E1, H5, H11, H12, H29.",
+        "height": 352,
+        "width": 880,
+        "color": 4
+      },
+      "id": "c269f6fb-bd32-440a-9aa2-97ffbbead055",
+      "name": "Sticky Note c0161b3c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "destinataire",
+              "name": "destinataire",
+              "type": "string",
+              "value": "={{ $json.body.email }}"
+            },
+            {
+              "id": "objet",
+              "name": "objet",
+              "type": "string",
+              "value": "=Réservation annulée : {{ $json.body.salle }}, {{ $json.body.date_fr }} de {{ $json.body.heure_debut }} à {{ $json.body.heure_fin }}"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "type": "string",
+              "value": "=<p>Bonjour {{ $json.body.prenom }},</p><p>Votre réservation de la <b>{{ $json.body.salle }}</b>, le {{ $json.body.date_fr }} de {{ $json.body.heure_debut }} à {{ $json.body.heure_fin }} (heure de Paris), est annulée.</p><p>{{ $json.body.cout_texte }}</p><p>Vous pouvez réserver un autre créneau depuis votre espace membre.</p><p>À bientôt,<br>L’équipe WorkNest Lyon</p>"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5d7220d3-ee54-4bf1-ad8b-3a3fb388e4a7",
+      "name": "Set – Préparer l’email d’annulation",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        720,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.destinataire }}",
+        "subject": "={{ $json.objet }}",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "WorkNest Lyon",
+          "replyTo": "salome@worknest-exemple.invalid"
+        }
+      },
+      "id": "52ec33a4-4a0a-41ba-80a8-66515f3fd60a",
+      "name": "Gmail – Envoyer l’annulation (membre)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        944,
+        448
+      ],
+      "webhookId": "4003535f-2a21-4811-b122-be61cd9c2954",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plpkMgKI5S2qoJ9N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"body\": {\n    \"evenement\": \"reservation_confirmee\",\n    \"occupation_id\": \"test-manuel\",\n    \"statut\": \"confirmee\",\n    \"prenom\": \"Camille\",\n    \"email\": \"nomade1@worknest-exemple.invalid\",\n    \"salle\": \"Salle Ampère\",\n    \"date_fr\": \"mercredi 09/12/2026\",\n    \"heure_debut\": \"14:00\",\n    \"heure_fin\": \"16:00\",\n    \"limite_annulation_fr\": \"mardi 08/12/2026 à 14:00\",\n    \"penalite_h\": \"20\",\n    \"regle_annulation_texte\": \"l’annulation est gratuite jusqu’au mardi 08/12/2026 à 14:00, soit 24 h avant le créneau. Au-delà, elle est facturée 20 € par heure réservée, même si ces heures étaient couvertes par votre quota.\",\n    \"cout_texte\": null\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        192,
+        336
+      ],
+      "id": "dc5b74ae-6577-495e-992e-42b3b5ef4069",
+      "name": "Set – Simuler l'appel Supabase (test)"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        336
+      ],
+      "id": "afb56e40-2a01-4091-87d6-36215d60af58",
+      "name": "Déclencheur manuel – Test (sans Supabase)"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "Label_32"
+        ]
+      },
+      "id": "ef700224-f454-4ba6-b033-60ddcd23e41e",
+      "name": "Gmail – Ajouter le libellé n8n (confirmation)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        944,
+        128
+      ],
+      "webhookId": "9e2c696b-eb92-4bf2-96ac-ba6a02b3c7f5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plpkMgKI5S2qoJ9N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "Label_32"
+        ]
+      },
+      "id": "5c42783b-318e-43ea-87b6-c7e34a5001d6",
+      "name": "Gmail – Ajouter le libellé n8n (annulation)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1168,
+        448
+      ],
+      "webhookId": "6479b34b-0997-46fe-b14a-d744a6c69f0f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plpkMgKI5S2qoJ9N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Événement non traité : « {{ $json.body.evenement }} », statut « {{ $json.body.statut }} », occupation {{ $json.body.occupation_id }}, email {{ $json.body.email ? 'présent' : 'absent' }}."
+      },
+      "id": "7e769bf2-ad6d-4965-94d5-4ceb6348213c",
+      "name": "Erreur – Événement non traité",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        720,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.evenement }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "reservation_confirmee"
+                  },
+                  {
+                    "leftValue": "={{ $json.body.email }}",
+                    "operator": {
+                      "operation": "notEmpty",
+                      "singleValue": true,
+                      "type": "string"
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "Confirmation"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.evenement }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "reservation_annulee"
+                  },
+                  {
+                    "leftValue": "={{ $json.body.email }}",
+                    "operator": {
+                      "operation": "notEmpty",
+                      "singleValue": true,
+                      "type": "string"
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "Annulation"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.evenement }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "reservation_annulee_blocage"
+                  },
+                  {
+                    "leftValue": "={{ $json.body.email }}",
+                    "operator": {
+                      "operation": "notEmpty",
+                      "singleValue": true,
+                      "type": "string"
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "Annulation pour blocage"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Événement non traité"
+        }
+      },
+      "id": "c2ef95c1-27b5-4746-a74c-16d24d47ebbd",
+      "name": "Aiguillage – Type d'événement",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        352,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "destinataire",
+              "name": "destinataire",
+              "type": "string",
+              "value": "={{ $json.body.email }}"
+            },
+            {
+              "id": "objet",
+              "name": "objet",
+              "type": "string",
+              "value": "=Réservation annulée (salle indisponible) : {{ $json.body.salle }}, {{ $json.body.date_fr }} de {{ $json.body.heure_debut }} à {{ $json.body.heure_fin }}"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "type": "string",
+              "value": "=<p>Bonjour {{ $json.body.prenom }},</p><p>La <b>{{ $json.body.salle }}</b> est indisponible le {{ $json.body.date_fr }} de {{ $json.body.heure_debut }} à {{ $json.body.heure_fin }} (heure de Paris), pour la raison suivante : {{ $json.body.motif }}. Votre réservation sur ce créneau est donc annulée, et nous vous prions de nous en excuser.</p><p>{{ $json.body.cout_texte }}</p><p>{{ $json.body.salles_libres_texte }}</p><p>Pour toute question, répondez simplement à cet email.</p><p>À bientôt,<br>L’équipe WorkNest Lyon</p>"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5c33c539-f6ca-44fa-aa9f-5f691f0ea909",
+      "name": "Set – Préparer l’email de blocage",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        720,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.destinataire }}",
+        "subject": "={{ $json.objet }}",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "WorkNest Lyon",
+          "replyTo": "salome@worknest-exemple.invalid"
+        }
+      },
+      "id": "48ec3015-164d-4cac-a50b-246ecf19626d",
+      "name": "Gmail – Envoyer l’info blocage (membre)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        944,
+        640
+      ],
+      "webhookId": "842321c2-ba74-448e-a55d-03d71dec5788",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plpkMgKI5S2qoJ9N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "Label_32"
+        ]
+      },
+      "id": "e982e10b-9b9e-4c3c-9617-ce367630f372",
+      "name": "Gmail – Ajouter le libellé n8n (blocage)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1168,
+        640
+      ],
+      "webhookId": "5955cdd3-a88c-4472-ad92-bb0fd0775f92",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plpkMgKI5S2qoJ9N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Réception et aiguillage\n**Webhook – Réception réservation (Supabase)** : la base appelle cette adresse à chaque réservation confirmée, annulée ou annulée pour blocage (déclencheur PostgreSQL + extension pg_net). L'appel n'est accepté que s'il porte l'en-tête secret x-worknest-secret (credential Header Auth).\nLe message reçu est **complet et déjà calculé par la base** : prénom, email, salle, date et heures de Paris, règle d'annulation, coût, motif, salles libres. n8n ne lit pas la base et ne calcule rien.\n**Aiguillage – Type d'événement** (Switch) : envoie vers la bonne branche selon le champ « evenement », à condition qu'un email soit présent. Tout autre cas part vers « Événement non traité ».",
+        "height": 300,
+        "width": 760,
+        "color": 7
+      },
+      "id": "0fd84222-bb0a-4f9f-ae0d-e118043b786b",
+      "name": "Note – 1 Réception et aiguillage",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Les trois emails (modèles fixes, sans IA)\nChaque branche suit le même schéma : **Set – Préparer l'email** (destinataire, objet, texte HTML) → **Gmail – Envoyer** (expéditeur « WorkNest Lyon », réponse vers la boîte du site) → **Gmail – Ajouter le libellé « Envoyé par n8n »** (posé grâce à l'identifiant du message envoyé, sans lire la boîte).\n- **Confirmation (F1)** : réservation confirmée, avec la règle d'annulation rédigée par la base (E1, H5 ; moins de 24 h : toute annulation facturée, H29).\n- **Annulation (F2)** : annulation par le membre ou par email (H39), avec le coût calculé par la base (gratuite à plus de 24 h, sinon 20 €/h).\n- **Annulation pour blocage (F3)** : salle indisponible, avec le motif, « rien ne vous est facturé » et les salles libres sur le même créneau (H11, H12).",
+        "height": 340,
+        "width": 760,
+        "color": 4
+      },
+      "id": "3f21934a-68ce-493d-b9ff-7eb0edd2e971",
+      "name": "Note – 2 Les trois emails",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3 · Erreurs et test\n**Erreur – Événement non traité** (Stop and Error) : arrête l'exécution avec un message qui dit quel événement, quel statut et si l'email manquait. L'échec déclenche le workflow d'erreur **F8**, qui alerte l'office manager et la fondatrice (test T7, T13).\n**Déclencheur manuel – Test (sans Supabase)** + **Set – Simuler l'appel Supabase** : permettent de tester les emails sans passer par la base, avec une réservation fictive (Camille, +nomade1). Ce test envoie un vrai email à l'adresse de test.\nEn production, seul le webhook déclenche ce workflow.",
+        "height": 300,
+        "width": 760,
+        "color": 3
+      },
+      "id": "51cfe308-4e00-4579-8e8c-814623c9d0f6",
+      "name": "Note – 3 Erreurs et test",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        528
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Set – Préparer l’email de confirmation": {
+      "main": [
+        [
+          {
+            "node": "Gmail – Envoyer la confirmation (membre)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set – Préparer l’email d’annulation": {
+      "main": [
+        [
+          {
+            "node": "Gmail – Envoyer l’annulation (membre)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Déclencheur manuel – Test (sans Supabase)": {
+      "main": [
+        [
+          {
+            "node": "Set – Simuler l'appel Supabase (test)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail – Envoyer la confirmation (membre)": {
+      "main": [
+        [
+          {
+            "node": "Gmail – Ajouter le libellé n8n (confirmation)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail – Envoyer l’annulation (membre)": {
+      "main": [
+        [
+          {
+            "node": "Gmail – Ajouter le libellé n8n (annulation)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook – Réception réservation (Supabase)": {
+      "main": [
+        [
+          {
+            "node": "Aiguillage – Type d'événement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set – Simuler l'appel Supabase (test)": {
+      "main": [
+        [
+          {
+            "node": "Aiguillage – Type d'événement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aiguillage – Type d'événement": {
+      "main": [
+        [
+          {
+            "node": "Set – Préparer l’email de confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set – Préparer l’email d’annulation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set – Préparer l’email de blocage",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Erreur – Événement non traité",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set – Préparer l’email de blocage": {
+      "main": [
+        [
+          {
+            "node": "Gmail – Envoyer l’info blocage (membre)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail – Envoyer l’info blocage (membre)": {
+      "main": [
+        [
+          {
+            "node": "Gmail – Ajouter le libellé n8n (blocage)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "errorWorkflow": "2fyU1oYX3TPuwteU"
+  },
+  "versionId": "e3f193f6-4dd5-4be2-b010-ae0306f74c6b",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "2a3ed85bc9ca7c3db753b62d4762312cbbb16dabe3f86765a9617d9d4d0043f1"
+  },
+  "nodeGroups": [
+    {
+      "id": "6b2618ac-4ff4-4e6e-8d0f-6d823641bc83",
+      "name": "Confirmation (F1, E1, H5)",
+      "nodeIds": [
+        "cce97535-2fcb-4c52-baab-4f056f6f4568",
+        "3990bab8-ff76-4dfb-81c1-7564a99437c9",
+        "ef700224-f454-4ba6-b033-60ddcd23e41e"
+      ],
+      "description": "Email de confirmation avec la règle d'annulation rédigée par la base (E1, H5, H29), puis libellé « Envoyé par n8n »."
+    },
+    {
+      "id": "8c12d9df-565f-4c07-8215-0ca0826bfc63",
+      "name": "Annulation (F2, H5)",
+      "nodeIds": [
+        "5d7220d3-ee54-4bf1-ad8b-3a3fb388e4a7",
+        "52ec33a4-4a0a-41ba-80a8-66515f3fd60a",
+        "5c42783b-318e-43ea-87b6-c7e34a5001d6"
+      ],
+      "description": "Email d'annulation avec le coût calculé par la base (gratuit à plus de 24 h, sinon pénalité horaire)."
+    },
+    {
+      "id": "dc13d851-583c-4448-9c3e-246a4f4cbee8",
+      "name": "Annulation pour blocage (F3, H11, H12)",
+      "nodeIds": [
+        "5c33c539-f6ca-44fa-aa9f-5f691f0ea909",
+        "48ec3015-164d-4cac-a50b-246ecf19626d",
+        "e982e10b-9b9e-4c3c-9617-ce367630f372"
+      ],
+      "description": "Salle bloquée : email au membre touché avec le motif, le recrédit et les salles libres sur le même créneau (modèle fixe)."
+    }
+  ],
+  "id": "AZlG8RY8DO44OrnB",
+  "tags": []
+}

@@ -28,7 +28,13 @@ Principe : la base décide, l'application affiche, n8n prévient.
 | --- | --- |
 | `supabase/migrations/` | 23 migrations SQL, dans leur ordre d'application (01 à 22, avec 13b et 17b) : tables, contraintes, règles RLS, fonctions, déclencheurs. Copie des migrations appliquées au projet (empreintes SHA-256 vérifiées le 09/12/2026), à deux anonymisations près (10/12) : l'adresse de l'instance n8n est remplacée par `VOTRE-INSTANCE` dans les migrations 03, 04, 05 et 09, et le prénom du porteur de projet par « porteur de projet » dans deux commentaires (14, 15) |
 | `supabase/functions/inviter-membre/` | Fonction serveur d'invitation des membres (version 3) |
-| `n8n/` | Workflows n8n exportés en JSON, sans identifiants (ajout prévu) |
+| `n8n/` | Les 5 workflows n8n exportés en JSON (F1 à F3, F4, F5, F7, F8), version publiée au 10/12/2026 |
+
+### À savoir sur les workflows n8n
+
+- **Aucun secret** : un export n8n ne contient que le nom et l'identifiant interne de chaque identifiant (credential), jamais sa valeur. À l'import, il faut recréer les 4 identifiants : « WorkNest – Supabase (service) », « WorkNest – Webhook Supabase », « Gmail account », « Google Gemini(PaLM) Api account ».
+- **Adresses remplacées** : les adresses de test du porteur de projet ont été remplacées par des adresses fictives en `@worknest-exemple.invalid` (domaine réservé, aucun email possible). À l'import, remplacer `salome@…` par l'adresse de la boîte du site et `anaelle@…` par celle de la fondatrice.
+- **À adapter** : l'adresse du projet Supabase dans les nœuds HTTP Request, et les identifiants des libellés Gmail (`Label_30`, `Label_32`, `Label_33`), propres à chaque boîte.
 
 ## Ce qui n'est pas dans ce dépôt
 

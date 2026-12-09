@@ -1,0 +1,185 @@
+{
+  "name": "WorkNest – Supervision – Erreurs (F8)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "089e83f9-8140-47bd-a811-bbf30085b538",
+      "name": "Déclencheur – Échec d’un workflow WorkNest",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "destinataires",
+              "name": "destinataires",
+              "value": "salome@worknest-exemple.invalid, anaelle@worknest-exemple.invalid",
+              "type": "string"
+            },
+            {
+              "id": "objet",
+              "name": "objet",
+              "value": "=[Alerte n8n] Échec : {{ $json.workflow.name }}",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "=<p><b>Un automatisme WorkNest a échoué.</b></p><ul><li>Workflow : {{ $json.workflow.name }}</li><li>Étape en échec : {{ $json.execution.lastNodeExecuted }}</li><li>Message : {{ $json.execution.error.message }}</li><li>Date : {{ $now.setZone(\"Europe/Paris\").toFormat(\"dd/MM/yyyy HH:mm\") }} (heure de Paris)</li><li>Exécution n° {{ $json.execution.id }} : <a href=\"{{ $json.execution.url }}\">ouvrir dans n8n</a></li></ul><p>À faire : vérifier si un membre attend une réponse ou un email, puis prévenir l’administratrice si l’erreur se répète.</p><p>Message automatique. Ne pas répondre : cette boîte ne traite pas les alertes.</p>",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d12a272d-331d-4035-a975-0f321fe955d0",
+      "name": "Set – Préparer l’alerte",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.destinataires }}",
+        "subject": "={{ $json.objet }}",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "WorkNest – Supervision"
+        }
+      },
+      "id": "64c07ed7-5bc5-4085-9f2d-ac76d0c64eb0",
+      "name": "Gmail – Envoyer l’alerte (office manager et fondatrice)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        0
+      ],
+      "webhookId": "99429dd4-ac9b-44a5-b33d-a4269088332a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plpkMgKI5S2qoJ9N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "Label_33",
+          "Label_32"
+        ]
+      },
+      "id": "37ce4aec-e2a9-4dbc-8d14-4c72db26eb26",
+      "name": "Gmail – Ajouter les libellés (alerte)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        0
+      ],
+      "webhookId": "03938197-e3fd-4eba-baa1-aede52195bd5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plpkMgKI5S2qoJ9N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## F8 · Alertes d’erreur (WorkNest)\nSe déclenche quand un workflow WorkNest qui le désigne comme « Error workflow » échoue (y compris le Stop and Error « Événement non traité »). Envoie une alerte à l’office manager (+salome) et à la fondatrice (+anaelle) : workflow, étape, message, lien vers l’exécution. Libellés Gmail « WorkNest/Alertes n8n » et « Envoyé par n8n » : le futur workflow F5 ne doit jamais traiter ces emails. Ne fonctionne que pour les exécutions de production (pas les tests manuels).",
+        "height": 220,
+        "width": 900,
+        "color": 3
+      },
+      "id": "28924aa0-a425-4742-a2d2-9662d498fe23",
+      "name": "Sticky Note 35ce5823",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Étapes de l'alerte\n**Déclencheur – Échec d'un workflow WorkNest** (Error Trigger) : n8n le lance automatiquement quand un workflow qui l'a choisi comme « Error workflow » échoue en production (F1 à F5, et bientôt F7). Il reçoit le nom du workflow, l'étape en échec, le message d'erreur et le lien de l'exécution.\n**Set – Préparer l'alerte** : rédige l'email (destinataires, objet « [Alerte n8n] Échec : … », détails, heure de Paris, consigne de vérification).\n**Gmail – Envoyer l'alerte** : à l'office manager (+salome) et à la fondatrice (+anaelle).\n**Gmail – Ajouter les libellés** : « Alertes n8n » et « Envoyé par n8n », pour que F5 ne traite jamais une alerte comme une demande de membre (test T13).",
+        "height": 300,
+        "width": 900,
+        "color": 7
+      },
+      "id": "9b49a567-4c5d-46ae-a65d-d89a047a7ff7",
+      "name": "Note – Étapes de l’alerte",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        208
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Déclencheur – Échec d’un workflow WorkNest": {
+      "main": [
+        [
+          {
+            "node": "Set – Préparer l’alerte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set – Préparer l’alerte": {
+      "main": [
+        [
+          {
+            "node": "Gmail – Envoyer l’alerte (office manager et fondatrice)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail – Envoyer l’alerte (office manager et fondatrice)": {
+      "main": [
+        [
+          {
+            "node": "Gmail – Ajouter les libellés (alerte)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "a4de37b9-67c4-4b15-8f7f-c357ef8ccd3f",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "2a3ed85bc9ca7c3db753b62d4762312cbbb16dabe3f86765a9617d9d4d0043f1"
+  },
+  "nodeGroups": [],
+  "id": "2fyU1oYX3TPuwteU",
+  "tags": []
+}

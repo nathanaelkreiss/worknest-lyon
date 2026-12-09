@@ -1,0 +1,333 @@
+{
+  "name": "WorkNest – RGPD – Purges (F7)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 3 * * *"
+            }
+          ]
+        }
+      },
+      "id": "388efa84-961f-485f-8e9c-d821f1d39287",
+      "name": "Déclencheur – Chaque jour à 03:00 (Paris)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://xdqehkactqprvxtruofu.supabase.co/rest/v1/rpc/purger_donnees_rgpd",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"p_simulation\": false}",
+        "options": {}
+      },
+      "id": "023e367c-12cd-4775-80ec-2ec790e83229",
+      "name": "Supabase – Purger les données (H26, H31, H41)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "29yVEQUs6hlHHGee",
+          "name": "WorkNest – Supabase (service)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "total",
+              "type": "number",
+              "value": "={{ $('Supabase – Purger les données (H26, H31, H41)').all().reduce((s, i) => s + Number(i.json.lignes || 0), 0) }}"
+            },
+            {
+              "id": "r2",
+              "name": "detail_html",
+              "type": "string",
+              "value": "={{ (() => { const lib = { contenu_demandes_plus_1_an: 'Contenus de demandes de plus d’un an vidés (H26)', membres_fin_plus_3_ans: 'Fiches membres supprimées, relation terminée depuis plus de 3 ans (H26)', examinateurs_fin_depassee: 'Fiches examinateurs supprimées, date de fin dépassée (H31)', reservations_des_fiches_purgees: 'Réservations de ces fiches supprimées', demandes_des_fiches_purgees: 'Demandes de ces fiches supprimées', contrats_fin_plus_3_ans: 'Contrats terminés depuis plus de 3 ans supprimés (H41)' }; return $('Supabase – Purger les données (H26, H31, H41)').all().map(i => '<li>' + (lib[i.json.categorie] || i.json.categorie) + ' : ' + i.json.lignes + '</li>').join(''); })() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b4295767-04bf-46ae-b1dd-f8ff3dddd7b7",
+      "name": "Set – Résumer la purge",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.total }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3ca1e989-7f55-4601-8346-1c9ffc8f095f",
+      "name": "Filtre – Au moins une ligne purgée ? (H42)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "destinataires",
+              "type": "string",
+              "value": "salome@worknest-exemple.invalid, anaelle@worknest-exemple.invalid"
+            },
+            {
+              "id": "e2",
+              "name": "objet",
+              "type": "string",
+              "value": "=[Rapport RGPD] Purge du {{ $now.setZone('Europe/Paris').toFormat('dd/MM/yyyy') }} : {{ $json.total }} ligne(s)"
+            },
+            {
+              "id": "e3",
+              "name": "message",
+              "type": "string",
+              "value": "=<p>Bonjour,</p><p>La purge automatique des données personnelles a été exécutée le {{ $now.setZone('Europe/Paris').toFormat('dd/MM/yyyy à HH:mm') }} (heure de Paris), selon les durées de conservation de WorkNest.</p><ul>{{ $json.detail_html }}</ul><p>Ce rapport ne contient aucune donnée personnelle. Rappel : exportez le récapitulatif mensuel (CSV) avant la fin de chaque mois pour l’outil comptable.</p><p>Message automatique WorkNest.</p>"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dcdd4ee7-4ec7-4b64-918c-d345509dd977",
+      "name": "Set – Préparer le rapport de purge",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.destinataires }}",
+        "subject": "={{ $json.objet }}",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "WorkNest – Supervision"
+        }
+      },
+      "id": "27fb2e5f-87d0-4984-b5f4-97f23c7c38bb",
+      "name": "Gmail – Envoyer le rapport (office manager et fondatrice)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        -96
+      ],
+      "webhookId": "79b78306-50f0-4aca-879c-83ba23db2033",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plpkMgKI5S2qoJ9N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "Label_33",
+          "Label_32"
+        ]
+      },
+      "id": "df4fc2ba-a736-47d9-a01a-d01b2b1220ac",
+      "name": "Gmail – Ajouter les libellés (rapport)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1440,
+        -96
+      ],
+      "webhookId": "5142ba84-8697-4092-8bf7-de32f808b835",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plpkMgKI5S2qoJ9N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## F7 · Purges RGPD (WorkNest)\nChaque nuit à 03:00 (Paris), applique les durées de conservation : contenu des demandes vidé après 1 an, fiches membres supprimées 3 ans après la fin de la relation avec leurs réservations et demandes (H26), examinateurs supprimés à leur date de fin (H31), contrats terminés depuis plus de 3 ans et sans salarié restant (H41). Toute la logique est dans la fonction Supabase purger_donnees_rgpd (testée, Recette T24) : n8n déclenche et rend compte. Rapport sans donnée personnelle à l’office manager et à la fondatrice, seulement si au moins une ligne a été purgée (H42). Échec : alerte F8.",
+        "height": 224,
+        "width": 400,
+        "color": 5
+      },
+      "id": "90e493de-f231-4beb-8d3b-b3b676d0c869",
+      "name": "Sticky Note 46cf9550",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Purge\n**Déclencheur – Chaque jour à 03:00** : planification quotidienne, la nuit, hors usage.\n**Supabase – Purger les données** : appelle purger_donnees_rgpd en mode réel (p_simulation = false) par l’API REST, avec la clé de service. La base décide seule de ce qui est supprimé et renvoie une ligne par catégorie avec le nombre de lignes traitées. En mode simulation (par défaut), la même fonction compte sans rien supprimer.\n**Set – Résumer la purge** : fait le total et prépare la liste lisible des catégories (exécuté une seule fois).",
+        "height": 224,
+        "width": 160,
+        "color": 7
+      },
+      "id": "036a5044-3267-483e-a366-654855c50961",
+      "name": "Sticky Note d264a9cf",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Rapport (H42)\n**Filtre – Au moins une ligne purgée ?** : sans suppression, le workflow s’arrête (pas d’email inutile).\n**Set – Préparer le rapport** : objet daté, nombre de lignes par catégorie, rappel d’export CSV ; aucune donnée personnelle.\n**Gmail – Envoyer le rapport** : à l’office manager (+salome) et à la fondatrice (+anaelle).\n**Gmail – Ajouter les libellés** : « Alertes n8n » et « Envoyé par n8n », pour que F5 ne traite jamais ce rapport comme une demande.",
+        "height": 224,
+        "width": 640,
+        "color": 4
+      },
+      "id": "2406b371-d0a5-4556-803d-6c4169653d4f",
+      "name": "Sticky Note 36f53468",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        928,
+        -192
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Déclencheur – Chaque jour à 03:00 (Paris)": {
+      "main": [
+        [
+          {
+            "node": "Supabase – Purger les données (H26, H31, H41)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase – Purger les données (H26, H31, H41)": {
+      "main": [
+        [
+          {
+            "node": "Set – Résumer la purge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set – Résumer la purge": {
+      "main": [
+        [
+          {
+            "node": "Filtre – Au moins une ligne purgée ? (H42)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtre – Au moins une ligne purgée ? (H42)": {
+      "main": [
+        [
+          {
+            "node": "Set – Préparer le rapport de purge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set – Préparer le rapport de purge": {
+      "main": [
+        [
+          {
+            "node": "Gmail – Envoyer le rapport (office manager et fondatrice)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail – Envoyer le rapport (office manager et fondatrice)": {
+      "main": [
+        [
+          {
+            "node": "Gmail – Ajouter les libellés (rapport)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "errorWorkflow": "2fyU1oYX3TPuwteU",
+    "timezone": "Europe/Paris"
+  },
+  "versionId": "85867481-8812-4c20-86ad-8d3ff18c395c",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "2a3ed85bc9ca7c3db753b62d4762312cbbb16dabe3f86765a9617d9d4d0043f1"
+  },
+  "nodeGroups": [],
+  "id": "crTRT2wUeOY6hg9x",
+  "tags": []
+}

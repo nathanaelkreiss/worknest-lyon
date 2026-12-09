@@ -1,0 +1,392 @@
+{
+  "name": "WorkNest – Quota – Rappel (F4)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "197ba7ce-3df3-4087-81fe-46c6e5cc3fd0",
+      "name": "Déclencheur – Chaque jour à 09:00 (Paris)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://xdqehkactqprvxtruofu.supabase.co/rest/v1/rpc/jour_rappel_quota",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "11695eba-2ba3-4537-9f0e-f641b3dea49d",
+      "name": "Supabase – Lire le jour de rappel du mois",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "29yVEQUs6hlHHGee",
+          "name": "WorkNest – Supabase (service)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($json.data).replaceAll('\"', '').trim() }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $now.setZone(\"Europe/Paris\").toFormat(\"yyyy-MM-dd\") }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fb9101cd-6d18-4e68-9979-1895575c740c",
+      "name": "Filtre – Aujourd’hui est le jour du rappel ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://xdqehkactqprvxtruofu.supabase.co/rest/v1/rpc/membres_a_rappeler",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {}
+      },
+      "id": "97b761bd-6ae2-4be5-81c5-3e6abb293351",
+      "name": "Supabase – Lister les membres à rappeler",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        -144
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "29yVEQUs6hlHHGee",
+          "name": "WorkNest – Supabase (service)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Number($json.restant_h) }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0,
+              "id": "ec81ddee-0c40-4f67-aaf0-b101dc9c017e"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0e880373-b4dd-4db9-b6a9-ba93226a1f9c",
+      "name": "Filtre – Quota restant supérieur à 0",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        944,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "destinataire",
+              "name": "destinataire",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "objet",
+              "name": "objet",
+              "value": "=Votre quota WorkNest : {{ Number($json.restant_h).toLocaleString(\"fr-FR\") }} h à utiliser avant le {{ DateTime.fromISO($json.fin_mois).toFormat(\"dd/MM/yyyy\") }}",
+              "type": "string"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "value": "=<p>Bonjour {{ $json.prenom }},</p><p>Il vous reste <b>{{ Number($json.restant_h).toLocaleString(\"fr-FR\") }} h</b> sur votre quota de {{ Number($json.quota_h).toLocaleString(\"fr-FR\") }} h ce mois-ci{{ $json.perimetre === \"contrat\" ? \" (quota partagé entre les salariés de votre contrat)\" : \"\" }}.</p><p>Les heures non utilisées sont perdues à la fin du mois, le {{ DateTime.fromISO($json.fin_mois).toFormat(\"dd/MM/yyyy\") }}. Vous pouvez réserver une salle depuis votre espace WorkNest.</p><p>Rappel : une réservation est annulable gratuitement jusqu’à 24 h avant le créneau.</p><p>L’équipe WorkNest Lyon</p>",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aa9ab6e8-d2bb-459f-a8c6-c12e58c83ab8",
+      "name": "Set – Préparer l’email de rappel (modèle fixe)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1168,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.destinataire }}",
+        "subject": "={{ $json.objet }}",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "WorkNest Lyon"
+        }
+      },
+      "id": "2fb7b97e-6f3b-439c-afb8-815a258e2482",
+      "name": "Gmail – Envoyer le rappel de quota",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1392,
+        -144
+      ],
+      "webhookId": "3192a6f8-4fc3-459e-a744-5713a37e688e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plpkMgKI5S2qoJ9N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": [
+          "Label_32"
+        ]
+      },
+      "id": "9c8ae6d7-d9d0-4cea-9abf-fc15d42448b1",
+      "name": "Gmail – Ajouter le libellé « Envoyé par n8n » (rappel)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1616,
+        -144
+      ],
+      "webhookId": "616565bf-5247-4e0e-927f-0059d49783e7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plpkMgKI5S2qoJ9N",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## F4 · Rappel de quota (WorkNest)\nChaque jour à 09:00 (Paris), lit dans Supabase le jour de rappel du mois (5e jour ouvré avant la fin du mois, fonction jour_rappel_quota). Si c’est aujourd’hui : liste les membres ayant un quota (membres_a_rappeler, chaque salarié d’un contrat reçoit le sien, H37), garde ceux à qui il reste des heures, envoie un email au modèle fixe (pas d’IA) puis ajoute le libellé « Envoyé par n8n ». Envoi maintenu même un jour férié (décision du 02/12). Les autres jours : rien. En cas d’échec : alerte F8.",
+        "height": 224,
+        "width": 608,
+        "color": 5
+      },
+      "id": "81dab2d8-4cf4-4ca1-856e-1e818f8b4caa",
+      "name": "Sticky Note c1b4ef83",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Faut-il envoyer aujourd'hui ?\n**Déclencheur – Chaque jour à 09:00 (Paris)** : planification quotidienne (cron 0 9 * * *, fuseau Europe/Paris).\n**Supabase – Lire le jour de rappel du mois** : appelle la fonction jour_rappel_quota, qui calcule le 5e jour ouvré avant la fin du mois (H21 ; jours fériés non gérés, H22). Appel par l'API REST de Supabase avec la clé de service (credential « WorkNest – Supabase (service) »).\n**Filtre – Aujourd'hui est le jour du rappel ?** : compare cette date à la date du jour. Les autres jours, le workflow s'arrête ici sans rien envoyer.",
+        "height": 300,
+        "width": 660,
+        "color": 7
+      },
+      "id": "af425600-2f21-4ad0-be57-ec5f6004f5a2",
+      "name": "Note – 1 Faut-il envoyer aujourd’hui ?",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Envoi des rappels\n**Supabase – Lister les membres à rappeler** : la base renvoie les membres actifs avec leur solde du mois (H3) ; pour un contrat entreprise, chaque salarié reçoit le solde commun (H4, H37). Les adresses fictives (.invalid) sont exclues.\n**Filtre – Quota restant supérieur à 0** : pas de rappel pour un solde nul (H21).\n**Set – Préparer l'email de rappel (modèle fixe)** : objet et texte avec les heures restantes, la date de fin de mois et la règle d'annulation ; pas d'IA.\n**Gmail – Envoyer le rappel** puis **Ajouter le libellé « Envoyé par n8n »**. Une erreur déclenche l'alerte F8 (test T16).",
+        "height": 300,
+        "width": 980,
+        "color": 4
+      },
+      "id": "c8127680-4f60-4e23-a50b-c31a7fd4a91b",
+      "name": "Note – 2 Envoi des rappels",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        656,
+        208
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Déclencheur – Chaque jour à 09:00 (Paris)": {
+      "main": [
+        [
+          {
+            "node": "Supabase – Lire le jour de rappel du mois",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase – Lire le jour de rappel du mois": {
+      "main": [
+        [
+          {
+            "node": "Filtre – Aujourd’hui est le jour du rappel ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtre – Aujourd’hui est le jour du rappel ?": {
+      "main": [
+        [
+          {
+            "node": "Supabase – Lister les membres à rappeler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase – Lister les membres à rappeler": {
+      "main": [
+        [
+          {
+            "node": "Filtre – Quota restant supérieur à 0",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtre – Quota restant supérieur à 0": {
+      "main": [
+        [
+          {
+            "node": "Set – Préparer l’email de rappel (modèle fixe)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set – Préparer l’email de rappel (modèle fixe)": {
+      "main": [
+        [
+          {
+            "node": "Gmail – Envoyer le rappel de quota",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail – Envoyer le rappel de quota": {
+      "main": [
+        [
+          {
+            "node": "Gmail – Ajouter le libellé « Envoyé par n8n » (rappel)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "errorWorkflow": "2fyU1oYX3TPuwteU",
+    "timezone": "Europe/Paris"
+  },
+  "versionId": "dcfc3bc8-7aff-46dc-91f7-5767fd45f0c1",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "2a3ed85bc9ca7c3db753b62d4762312cbbb16dabe3f86765a9617d9d4d0043f1"
+  },
+  "nodeGroups": [
+    {
+      "id": "ae8c22e7-8bec-4833-a743-69cd055a8850",
+      "name": "Envoi du rappel",
+      "nodeIds": [
+        "97b761bd-6ae2-4be5-81c5-3e6abb293351",
+        "0e880373-b4dd-4db9-b6a9-ba93226a1f9c",
+        "aa9ab6e8-d2bb-459f-a8c6-c12e58c83ab8",
+        "2fb7b97e-6f3b-439c-afb8-815a258e2482",
+        "9c8ae6d7-d9d0-4cea-9abf-fc15d42448b1"
+      ],
+      "description": "Liste les membres avec un quota restant, prépare l’email au modèle fixe, l’envoie et ajoute le libellé Gmail."
+    }
+  ],
+  "id": "owv2wfY9LwX8EyHT",
+  "tags": []
+}
