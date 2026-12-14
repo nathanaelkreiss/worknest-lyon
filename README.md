@@ -26,9 +26,9 @@ Principe : la base décide, l'application affiche, n8n prévient.
 
 | Dossier | Contenu |
 | --- | --- |
-| `supabase/migrations/` | 23 migrations SQL, dans leur ordre d'application (01 à 22, avec 13b et 17b) : tables, contraintes, règles RLS, fonctions, déclencheurs. Copie des migrations appliquées au projet (empreintes SHA-256 vérifiées le 09/12/2026), à deux anonymisations près (10/12) : l'adresse de l'instance n8n est remplacée par `VOTRE-INSTANCE` dans les migrations 03, 04, 05 et 09, et le prénom du porteur de projet par « porteur de projet » dans deux commentaires (14, 15) |
+| `supabase/migrations/` | 26 migrations SQL, dans leur ordre d'application (01 à 24, avec 13b, 17b et 24b) : tables, contraintes, règles RLS, fonctions, déclencheurs. Copie des migrations appliquées au projet (empreintes SHA-256 vérifiées le 09/12/2026 pour 01 à 22, empreintes MD5 vérifiées le 14/12/2026 pour 23, 24 et 24b), à quelques anonymisations près : l'adresse de l'instance n8n est remplacée par `VOTRE-INSTANCE` dans les migrations 03, 04, 05 et 09, et le prénom du porteur de projet par « porteur de projet » dans trois commentaires (14, 15, 24b) |
 | `supabase/functions/inviter-membre/` | Fonction serveur d'invitation des membres (version 3) |
-| `n8n/` | Les 5 workflows n8n exportés en JSON (F1 à F3, F4, F5, F7, F8), version publiée au 10/12/2026 |
+| `n8n/` | Les 5 workflows n8n exportés en JSON (F1 à F3, F4, F5, F7, F8) : version publiée au 10/12/2026, sauf F5, mis à jour sur la version publiée au 14/12/2026 (plusieurs questions par email, lien Réserver, réponse de disponibilité précise : règles H50 à H53) |
 
 ### À savoir sur les workflows n8n
 
@@ -54,7 +54,7 @@ Principe : la base décide, l'application affiche, n8n prévient.
 8. Relier l'interface Lovable au nouveau projet avec la clé publique et déclarer son adresse dans les réglages d'authentification.
 9. Rejouer les tests de référence de la recette : doublon refusé, email de confirmation, droits par rôle, calcul des montants, alerte en cas d'erreur, webhook protégé.
 
-Le détail (règles H1 à H48, flux, tests, risques) est dans la documentation technique du projet.
+Le détail (règles H1 à H53, flux, tests, risques) est dans la documentation technique du projet.
 
 ## Conventions
 
