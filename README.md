@@ -26,7 +26,7 @@ Principe : la base décide, l'application affiche, n8n prévient.
 
 | Dossier | Contenu |
 | --- | --- |
-| `supabase/migrations/` | 27 migrations SQL, dans leur ordre d'application (01 à 25, avec 13b, 17b et 24b) : tables, contraintes, règles RLS, fonctions, déclencheurs. Copie des migrations appliquées au projet (empreintes SHA-256 vérifiées le 09/12/2026 pour 01 à 22, empreintes MD5 vérifiées le 14/12/2026 pour 23, 24, 24b et 25), à quelques anonymisations près : l'adresse de l'instance n8n est remplacée par `VOTRE-INSTANCE` dans les migrations 03, 04, 05 et 09, et le prénom du porteur de projet par « porteur de projet » dans trois commentaires (14, 15, 24b) |
+| `supabase/migrations/` | 28 migrations SQL, dans leur ordre d'application (01 à 26, avec 13b, 17b et 24b) : tables, contraintes, règles RLS, fonctions, déclencheurs. Copie des migrations appliquées au projet (empreintes SHA-256 vérifiées le 09/12/2026 pour 01 à 22, empreintes MD5 vérifiées le 14/12/2026 pour 23, 24, 24b et 25, et le 15/12/2026 pour 26), à quelques anonymisations près : l'adresse de l'instance n8n est remplacée par `VOTRE-INSTANCE` dans les migrations 03, 04, 05 et 09, et le prénom du porteur de projet par « porteur de projet » dans trois commentaires (14, 15, 24b) |
 | `supabase/functions/inviter-membre/` | Fonction serveur d'invitation des membres (version 3) |
 | `n8n/` | Les 5 workflows n8n exportés en JSON (F1 à F3, F4, F5, F7, F8) : version publiée au 10/12/2026, sauf F5, mis à jour sur la version publiée au 14/12/2026 (plusieurs questions par email, lien Réserver, réponse de disponibilité précise : règles H50 à H53) |
 
@@ -58,7 +58,7 @@ Le code de l'interface Lovable (TanStack Router, Tailwind, shadcn, tests vitest)
 8. Remixer le projet Lovable (ou partir du dépôt de l'interface), le relier au nouveau projet avec la clé publique et déclarer son adresse dans les réglages d'authentification.
 9. Rejouer les tests de référence de la recette : doublon refusé, email de confirmation, droits par rôle, calcul des montants, alerte en cas d'erreur, webhook protégé.
 
-Le détail (règles H1 à H54, flux, tests, risques) est dans la documentation technique du projet.
+Le détail (règles H1 à H55, flux, tests, risques) est dans la documentation technique du projet.
 
 ## Conventions
 
